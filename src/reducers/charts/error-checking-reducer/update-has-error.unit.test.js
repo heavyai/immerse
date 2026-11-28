@@ -69,6 +69,17 @@ describe("updateHasError", () => {
     expect(hasError(CHART_ID, state)).toBe(false)
   })
 
+  it("does not flag an optional selector that is bound but still loading", () => {
+    const state = createChartsState({
+      measures: [
+        { isRequired: true, value: "airtime" },
+        { isRequired: false, value: "color", loading: true }
+      ],
+      dimensions: []
+    })
+    expect(hasError(CHART_ID, state)).toBe(false)
+  })
+
   it("never collides with the reserved 'sort' reason", () => {
     const state = createChartsState({
       measures: [{ isRequired: true, isError: true }],

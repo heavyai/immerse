@@ -34,6 +34,15 @@ export const isSelectorUsable = (selector) =>
   !selector.inactive &&
   !selector.loading
 
+// A selector slot is satisfied when it is bound or flagged optional.
+// check-for-missing-measures maintains `isRequired` on every chart
+// measure/dimension by index vs minMeasures, and layer specs share those
+// objects via `measures: chartSpec.measures`, so this is the single
+// spec-validity predicate for both `isLayerValid` (raster layer gating) and
+// `noError` (chart hasError computation).
+export const selectorValid = (selector) =>
+  !selector.isError && (Boolean(selector.value) || !selector.isRequired)
+
 export function toSQLAgg(measure) {
   switch (measure.aggType) {
     case "# Unique":

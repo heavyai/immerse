@@ -3,11 +3,16 @@
 
 import { values } from "ramda"
 import { setChart } from "reducers/charts/charts-reducer-helpers"
+import { selectorValid } from "utils/selector-helpers"
 
 export const missing = (selector) =>
   selector.isRequired ? !selector.value || selector.loading : false
 
-export const noError = (selector) => !selector.isError && !missing(selector)
+// selectorValid covers isError and the bound-or-optional rule shared with
+// isLayerValid; the extra clause keeps a required selector that is bound but
+// still loading flagged until it resolves.
+export const noError = (selector) =>
+  selectorValid(selector) && (!selector.isRequired || !selector.loading)
 
 // A string hasError doubles as the chart's error reason —
 // mapStateToProps surfaces it via the `errorType` prop while truthiness
