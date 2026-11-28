@@ -793,6 +793,20 @@ export function* handleCreateRasterChart({
       yield put(ChartActions.setElasticX(chartId, chartSpec.elasticX))
       yield put(ChartActions.setElasticY(chartId, chartSpec.elasticY))
       yield put(DCActions.chartRenderSuccess(chartId, dashboardId, tabId))
+    } else {
+      // The chart div is re-read inside this guard because the chart
+      // component can unmount between componentDidMount's dispatch and
+      // this saga running (e.g. spec validation flagged the chart,
+      // hasError flipped, and shouldChartBeRendered dropped the
+      // element). Returning silently here leaves a permanently dead
+      // chart card with no observable reason — log it.
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[immerse] raster chart ${chartId}: no #chart${chartId} ` +
+          `element at mount — the chart was likely unmounted by an ` +
+          `error state between dispatch and render; skipping chart ` +
+          `creation`
+      )
     }
   } catch (e) {
     if (e.name === "WebGL" && e.message === "WebGL Not Enabled") {
