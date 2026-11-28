@@ -454,6 +454,7 @@ function* getRasterLayers(chartId, chartSpec) {
 export function* handleCreateRasterChart({
   chartId,
   chartSpec,
+  chartNode,
   dashboardId,
   tabId
 }: ActionTypes.CREATE_GEOHEAT_CHART_ACTION): Generator {
@@ -477,8 +478,6 @@ export function* handleCreateRasterChart({
       tableName: localState.charts[chartId]?.dataSource || null
     })
 
-    const node = document.getElementById(`chart${chartId}`)
-
     // get the updated state then use it for chart height width
     const updatedChart = yield select(selectChart(chartId))
     const paletteMappings = yield select(
@@ -495,7 +494,18 @@ export function* handleCreateRasterChart({
     yield put(DCActions.chartRenderRequest(chartId))
 
     const currentLayerIndex = chartSpec.currentLayer
-    if (node && document.getElementById(`chart${chartId}`)) {
+    // Prefer the DOM node the chart component hands over with the create
+    // action — it cannot go stale the way a captured getElementById result
+    // can when React unmounts and replaces the div mid-commit. Internal
+    // recovery callers don't carry a node, so fall back to a fresh lookup
+    // that is guaranteed attached (or null). The stale-then-rebind case —
+    // gate passes on a replaced id while dc.rasterChart binds the dead
+    // node — is why this can't reuse an element captured earlier.
+    const node =
+      chartNode && chartNode.isConnected
+        ? chartNode
+        : document.getElementById(`chart${chartId}`)
+    if (node) {
       const RasterChart = yield call(
         dc.rasterChart,
         node,
@@ -794,12 +804,12 @@ export function* handleCreateRasterChart({
       yield put(ChartActions.setElasticY(chartId, chartSpec.elasticY))
       yield put(DCActions.chartRenderSuccess(chartId, dashboardId, tabId))
     } else {
-      // The chart div is re-read inside this guard because the chart
-      // component can unmount between componentDidMount's dispatch and
-      // this saga running (e.g. spec validation flagged the chart,
-      // hasError flipped, and shouldChartBeRendered dropped the
-      // element). Returning silently here leaves a permanently dead
-      // chart card with no observable reason — log it.
+      // The chart component can unmount between componentDidMount's
+      // dispatch and this saga running (e.g. spec validation flagged the
+      // chart, hasError flipped, and shouldChartBeRendered dropped the
+      // element) — so neither the handed-over ref nor a fresh DOM lookup
+      // produced an attached node. Returning silently here leaves a
+      // permanently dead chart card with no observable reason — log it.
       // eslint-disable-next-line no-console
       console.warn(
         `[immerse] raster chart ${chartId}: no #chart${chartId} ` +

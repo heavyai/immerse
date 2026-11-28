@@ -56,7 +56,9 @@ const createRasterComponent = () =>
           })
         )
 
-        this.props.dispatch(createGeoHeatChart(this.props.id, this.props.chart))
+        this.props.dispatch(
+          createGeoHeatChart(this.props.id, this.props.chart, this.chartNode)
+        )
       }
     }
 
@@ -80,12 +82,7 @@ const createRasterComponent = () =>
           ))
       ) {
         this.props.dispatch(
-          createGeoHeatChart(
-            this.props.id,
-            nextProps.chart,
-            nextProps.dashboardId,
-            nextProps.tabId
-          )
+          createGeoHeatChart(this.props.id, nextProps.chart, this.chartNode)
         )
       } else if (
         this.props.chart.layers &&
@@ -152,6 +149,9 @@ const createRasterComponent = () =>
             "disable-polyline": polylineFeatureIsDisabled()
           })}
           id={`chart${this.props.id}`}
+          ref={(el) => {
+            this.chartNode = el
+          }}
         />
       )
     }
