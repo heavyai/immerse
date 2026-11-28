@@ -73,11 +73,36 @@ export function* updateChartColors(chart, id, dcChart) {
   }
 }
 
-export function* createAndRenderLineChart({ id, chartSpec }) {
-  const node = yield call([document, "getElementById"], `chart${id}`)
-  const rangeNode = yield call([document, "getElementById"], `chart${id}-range`)
+export function* createAndRenderLineChart({
+  id,
+  chartSpec,
+  chartNode,
+  rangeNode
+}) {
+  // Prefer the DOM nodes the chart component hands over with the create
+  // action — a node captured earlier can be detached mid-commit while a
+  // replacement div takes over the id. Internal recovery callers don't
+  // carry nodes, so fall back to a fresh lookup that is attached or null.
+  const node =
+    chartNode && chartNode.isConnected
+      ? chartNode
+      : yield call([document, "getElementById"], `chart${id}`)
+  const range =
+    rangeNode && rangeNode.isConnected
+      ? rangeNode
+      : yield call([document, "getElementById"], `chart${id}-range`)
 
   if (node === null) {
+    // The chart div can be gone because the component unmounted between
+    // its dispatch and this saga running (e.g. spec validation flipped
+    // hasError and dropped the element). A silent return leaves a dead
+    // chart card with no observable reason — log it.
+    // eslint-disable-next-line no-console
+    console.warn(
+      `[immerse] line chart ${id}: no #chart${id} element at mount — ` +
+        `the chart was likely unmounted by an error state between ` +
+        `dispatch and render; skipping chart creation`
+    )
     return
   }
 
@@ -94,7 +119,7 @@ export function* createAndRenderLineChart({ id, chartSpec }) {
       selectChartStateForDCChart(charts[id])
     )
     const chart = { ...chartSpec, color, measures, dimensions }
-    const dcChart = yield call(createLineChartAsync, id, chart, node, rangeNode)
+    const dcChart = yield call(createLineChartAsync, id, chart, node, range)
     // eslint-disable-next-line no-underscore-dangle
     const focus = registry[dcChart.__dcFlag__]
 
