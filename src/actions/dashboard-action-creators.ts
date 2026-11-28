@@ -110,6 +110,52 @@ const removeErrorFilters = over(
   lensProp("filters"),
   filter(isNotDashboardFilterError)
 )
+
+// Runtime-only chart bookkeeping is recomputed at mount — persisting it
+// self-perpetuates transient error states: a saved hasError/dataError is
+// re-read by mount-time validation on the next open and kills the chart
+// card again. Strip it from every charts map on serialize — both the
+// top-level state.charts slice and each dashboard.tabs[id].charts map,
+// whose non-"type" bookkeeping entries carry the same fields.
+export const CHART_RUNTIME_FIELDS = [
+  "hasError",
+  "dataError",
+  "dcFlag",
+  "loading",
+  "error",
+  "errorType"
+]
+
+const stripChartRuntimeFields = (charts) =>
+  charts && typeof charts === "object"
+    ? Object.fromEntries(
+        Object.entries(charts).map(([id, chart]) => [
+          id,
+          chart && typeof chart === "object"
+            ? Object.fromEntries(
+                Object.entries(chart).filter(
+                  ([key]) => !CHART_RUNTIME_FIELDS.includes(key)
+                )
+              )
+            : chart
+        ])
+      )
+    : charts
+
+const stripDashboardTabRuntimeFields = (dashboard) =>
+  dashboard && dashboard.tabs
+    ? {
+        ...dashboard,
+        tabs: Object.fromEntries(
+          Object.entries(dashboard.tabs).map(([id, tab]) => [
+            id,
+            tab && tab.charts
+              ? { ...tab, charts: stripChartRuntimeFields(tab.charts) }
+              : tab
+          ])
+        )
+      }
+    : dashboard
 const addVersionNumberToDashboard = (state) =>
   over(
     lensProp("dashboard"),
@@ -169,6 +215,8 @@ export const normalizeMinimalistBasemapState = (state) => {
 
 export const pickStateForViewState = compose(
   removeErrorFilters,
+  over(lensProp("charts"), stripChartRuntimeFields),
+  over(lensProp("dashboard"), stripDashboardTabRuntimeFields),
   over(lensProp("dashboard"), dissoc("raw")),
   over(lensProp("dashboard"), dissoc("columnMetadata")),
   over(lensPath(["dashboard", "saveState"]), dissoc("lastState")),

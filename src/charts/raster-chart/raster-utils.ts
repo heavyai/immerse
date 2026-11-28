@@ -5,7 +5,11 @@
 // files in the same directory as this file. Otherwise, the ensuing circular
 // dependencies will break everything in very non-obvious ways.
 import { equals, path } from "ramda"
-import { isSelectorUsable, toTransformAgg } from "utils/selector-helpers"
+import {
+  isSelectorUsable,
+  selectorValid,
+  toTransformAgg
+} from "utils/selector-helpers"
 import {
   layerDefaultOpacity,
   SIZE_DOMAIN_DEFAULTS
@@ -88,66 +92,42 @@ export const findRasterLayerIndexById = (layers, rasterLayerId) =>
   layers.findIndex((layer) => layer.rasterLayerId === rasterLayerId)
 
 export function isLayerValid({ type, ...layer }) {
+  // selectorValid reads isRequired, which check-for-missing-measures maintains
+  // per dataSource — so multi-source layers no longer need positional slices.
+  // Floors mirror each type's minDimensions/minMeasures and guard the
+  // vacuous-true case (`every` on []).
+  const bound = (selectors, min) =>
+    Boolean(
+      selectors && selectors.length >= min && selectors.every(selectorValid)
+    )
+  const both = (minDimensions, minMeasures) =>
+    bound(layer.dimensions, minDimensions) && bound(layer.measures, minMeasures)
+  const measuresOnly = (minMeasures) => bound(layer.measures, minMeasures)
   switch (type) {
     case "geoheat":
-      return Boolean(
-        layer.dimensions &&
-          layer.dimensions.every((d) => d.value && !d.isError) &&
-          layer.measures &&
-          layer.measures.every((m) => m.value && !m.isError)
-      )
+      return both(2, 1)
     case "pointmap":
-      return Boolean(
-        layer.measures &&
-          layer.measures.slice(0, 2).every((m) => m.value && !m.isError)
-      )
+      return measuresOnly(2)
     case "linemap":
-      return Boolean(
-        layer.measures &&
-          layer.measures.slice(0, 1).every((m) => m.value && !m.isError)
-      )
+      return measuresOnly(1)
     case "backendChoropleth":
-      return Boolean(
-        layer.measures &&
-          layer.measures.slice(0, 1).every((m) => m.value && !m.isError)
-      )
+      return measuresOnly(1)
     case CHART_TYPES.CONTOUR:
-      return Boolean(
-        layer.dimensions?.every((d) => d.value && !d.isError) &&
-          layer.measures?.every((m) => m.value && !m.isError)
-      )
+      return both(2, 1)
     case CHART_TYPE_WINDBARB:
-      return Boolean(
-        layer.measures?.every((m) => (m.value || !m.isRequired) && !m.isError)
-      )
+      return measuresOnly(4)
     case CHART_TYPES.CROSS_SECTION:
     case CHART_TYPES.CROSS_SECTION_TERRAIN:
-      return layer.measures?.every(
-        (m) => (m.value || !m.isRequired) && !m.isError
-      )
+      return measuresOnly(4)
     case "deckgl":
     case "deckgl-pointmap":
-      return Boolean(
-        layer.measures &&
-          layer.measures.slice(0, 2).every((m) => m.value && !m.isError)
-      )
+      return measuresOnly(2)
     case "deckgl-linemap":
-      return Boolean(
-        layer.measures &&
-          layer.measures.slice(0, 1).every((m) => m.value && !m.isError)
-      )
+      return measuresOnly(1)
     case "deckgl-geoheat":
-      return Boolean(
-        layer.dimensions &&
-          layer.dimensions.every((d) => d.value && !d.isError) &&
-          layer.measures &&
-          layer.measures.every((m) => m.value && !m.isError)
-      )
+      return both(2, 1)
     case "deckgl-choropleth":
-      return Boolean(
-        layer.measures &&
-          layer.measures.slice(0, 1).every((m) => m.value && !m.isError)
-      )
+      return measuresOnly(1)
     default:
       return false
   }
