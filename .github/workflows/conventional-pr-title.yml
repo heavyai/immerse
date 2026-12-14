@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Validate pull request title
+        # Security PRs can use Dependabot's default title instead of the weekly group's prefix.
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6
         env:
           GITHUB_TOKEN: ${{ github.token }}
