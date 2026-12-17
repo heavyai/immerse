@@ -195,7 +195,7 @@ jobs:
           NODE
 
       - name: Download Immerse build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: immerse-puppeteer-build-${{ github.run_id }}
           path: dist/
