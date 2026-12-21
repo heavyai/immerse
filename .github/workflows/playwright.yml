@@ -13,7 +13,7 @@ jobs:
           node-version: 12
           cache: 'npm'
           cache-dependency-path: package-lock.json
-      - uses: webfactory/ssh-agent@v0.7.0
+      - uses: webfactory/ssh-agent@v0.10.0
         with:
             ssh-private-key: |
               ${{ secrets.PLAYWRIGHT_PRIVATE_KEY }}
@@ -30,7 +30,7 @@ jobs:
           echo "webpack_server_pid=$!" >> "$GITHUB_ENV"
           echo "Saving server pid as $!"
       - name: Wait for immerse
-        uses: iFaxity/wait-on-action@v1.1.0
+        uses: iFaxity/wait-on-action@v1.2.1
         with:
           resource: http://localhost:8002
           delay: 10000 # wait 10 seconds before trying
