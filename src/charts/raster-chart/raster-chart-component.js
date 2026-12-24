@@ -41,6 +41,7 @@ const createRasterComponent = () =>
 
     componentDidMount() {
       if (!this.props.hasError && !isSelectorLoading(this.props.chart)) {
+        this.createDispatched = true
         // backward compatibility to support dynamically hide/show All Other on existing raster charts
         this.props.dispatch(
           setHideOtherForOldChart(this.props.id, this.props.chart)
@@ -79,6 +80,7 @@ const createRasterComponent = () =>
             )
           ))
       ) {
+        this.createDispatched = true
         this.props.dispatch(
           createGeoHeatChart(
             this.props.id,
@@ -86,6 +88,20 @@ const createRasterComponent = () =>
             nextProps.dashboardId,
             nextProps.tabId
           )
+        )
+      } else if (
+        !this.createDispatched &&
+        !nextProps.hasError &&
+        !isSelectorLoading(nextProps.chart)
+      ) {
+        // componentDidMount skipped createGeoHeatChart because a selector
+        // was still loading or the spec was flagged, and nothing
+        // re-dispatches when loading resolves — an optional selector
+        // loading at mount otherwise leaves a permanently dead chart with
+        // no error flag. Retry once the selector state has settled.
+        this.createDispatched = true
+        this.props.dispatch(
+          createGeoHeatChart(this.props.id, nextProps.chart, this.chartNode)
         )
       } else if (
         this.props.chart.layers &&

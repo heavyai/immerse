@@ -40,6 +40,7 @@ const createLineChartComponent = (createChart, updateChart) =>
 
     componentDidMount() {
       if (!this.props.hasError && !isSelectorLoading(this.props.chart)) {
+        this.createDispatched = true
         this.props.dispatch(createChart(this.props.id, this.props.chart))
       }
     }
@@ -54,6 +55,25 @@ const createLineChartComponent = (createChart, updateChart) =>
             width: nextProps.chart.width,
             height: nextProps.chart.height
           })
+        )
+      }
+      if (
+        !this.createDispatched &&
+        !nextProps.hasError &&
+        !isSelectorLoading(nextProps.chart)
+      ) {
+        // componentDidMount skipped createChart while a selector was still
+        // loading or the spec was flagged, and nothing re-dispatches when
+        // loading resolves — retry once the selector state has settled so
+        // the chart isn't a permanently dead card.
+        this.createDispatched = true
+        this.props.dispatch(
+          createChart(
+            this.props.id,
+            nextProps.chart,
+            this.chartNode,
+            this.rangeNode
+          )
         )
       }
     }
