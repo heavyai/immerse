@@ -40,7 +40,14 @@ const createLineChartComponent = (createChart, updateChart) =>
 
     componentDidMount() {
       if (!this.props.hasError && !isSelectorLoading(this.props.chart)) {
-        this.props.dispatch(createChart(this.props.id, this.props.chart))
+        this.props.dispatch(
+          createChart(
+            this.props.id,
+            this.props.chart,
+            this.chartNode,
+            this.rangeNode
+          )
+        )
       }
     }
 
@@ -116,8 +123,18 @@ const createLineChartComponent = (createChart, updateChart) =>
             }}
           />
 
-          <div id={`chart${this.props.id}`} />
-          <div id={`chart${this.props.id}-range`} />
+          <div
+            id={`chart${this.props.id}`}
+            ref={(el) => {
+              this.chartNode = el
+            }}
+          />
+          <div
+            id={`chart${this.props.id}-range`}
+            ref={(el) => {
+              this.rangeNode = el
+            }}
+          />
         </div>
       )
     }

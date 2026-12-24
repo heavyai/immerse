@@ -139,11 +139,13 @@ export function removeLineChartDimension(id, index) {
   }
 }
 
-export function createLineChart(id, chartSpec) {
+export function createLineChart(id, chartSpec, chartNode, rangeNode) {
   return {
     type: CREATE_LINE_CHART,
     id,
-    chartSpec
+    chartSpec,
+    chartNode,
+    rangeNode
   }
 }
 
