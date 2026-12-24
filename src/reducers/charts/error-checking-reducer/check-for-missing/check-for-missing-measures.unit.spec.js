@@ -24,4 +24,16 @@ describe("checkForMissingMeasures", () => {
       { value: "recipient_party", loading: true, isRequired: false }
     ])
   })
+
+  it("counts required positions per data source in multi-source mode", () => {
+    const checkPointmapMulti = checkForMissingMeasures("pointmap", true)
+    expect(
+      checkPointmapMulti([
+        { multiSourceIndex: 0 },
+        { multiSourceIndex: 0 },
+        { multiSourceIndex: 0 },
+        { multiSourceIndex: 1 }
+      ]).map((m) => m.isRequired)
+    ).to.deep.equal([true, true, false, true])
+  })
 })

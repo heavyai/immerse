@@ -4,39 +4,25 @@
 import { CHARTS } from "constants/charts"
 import { ifElse } from "ramda"
 import { setIsRequired } from "reducers/charts/helpers/selector-object-helpers"
+import { getSelectorIndexInSource } from "reducers/charts/helpers/multi-source-helpers"
 
-// Multi-source aware `isMissing`. Checks the measures *per data source* to mark them as required
-// or not based on the configured `minMeasures` values in the `CHARTS` constant.
-const isMissingMultiSource = (measures, chartType) => {
-  // Walks the measures array, keeping track of the count of measures per data source. If the
-  // measure is <= the minMeasures w.r.t. the data source, it's marked as required.
-  const newMeasures = measures.reduce(
-    (acc, val) => {
-      const multiSourceIndex =
-        typeof val.multiSourceIndex === "undefined" ? -1 : val.multiSourceIndex
+// Multi-source aware `isMissing`. Applies the same rule as the single-source
+// path — `isRequired` marks a required-position selector that is currently
+// missing a value — but counts positions within each data source via
+// getSelectorIndexInSource (the helper check-for-missing-dimensions uses),
+// since absolute index spans sources. (The old hand-rolled per-source counter
+// here spread `...acc.counts` over the increment and froze at 1, so a chart
+// with minMeasures >= 2 flagged every measure past the first as required.)
+const isMissingMultiSource = (measures, chartType) =>
+  measures.map((measure, index) => {
+    const indexInSource = getSelectorIndexInSource(measures, index)
+    const isRequired = Boolean(
+      indexInSource + 1 <= CHARTS[chartType].minMeasures &&
+        (!measure.value || measure.loading)
+    )
 
-      // Grab the current number of measures for the data source (default: 0)
-      const count =
-        typeof acc.counts[multiSourceIndex] === "number"
-          ? acc.counts[multiSourceIndex]
-          : 0
-
-      const updatedMeasure =
-        count < CHARTS[chartType].minMeasures
-          ? setIsRequired(true)(val)
-          : setIsRequired(false)(val)
-
-      const newValues = acc.values.concat(updatedMeasure)
-      // Increment the measure count for the data source
-      const newCounts = { [multiSourceIndex]: count + 1, ...acc.counts }
-
-      return { counts: newCounts, values: newValues }
-    },
-    { values: [], counts: {} }
-  )
-
-  return newMeasures.values
-}
+    return setIsRequired(isRequired)(measure)
+  })
 
 export function isMissing(chartType) {
   return (measure, index) => {

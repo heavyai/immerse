@@ -27,12 +27,17 @@ export type CREATE_GEOHEAT_CHART_ACTION = {
   type: "CREATE_GEOHEAT_CHART"
   chartId: string
   chartSpec: GeoHeatState
+  chartNode?: HTMLElement | null
   layerId: string
   dashboardId: number
   tabId: string
 }
 
-export function createGeoHeatChart(chartId: string, chartSpec: GeoHeatState) {
+export function createGeoHeatChart(
+  chartId: string,
+  chartSpec: GeoHeatState,
+  chartNode?: HTMLElement | null
+) {
   return (dispatch, getState) => {
     const { id: dashboardId, selectedTabId: tabId } = getState().dashboard
 
@@ -40,6 +45,7 @@ export function createGeoHeatChart(chartId: string, chartSpec: GeoHeatState) {
       type: CREATE_GEOHEAT_CHART,
       chartId,
       chartSpec,
+      chartNode,
       dashboardId,
       tabId
     })

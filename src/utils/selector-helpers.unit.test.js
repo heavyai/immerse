@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { isEmpty, mapToValues } from "./selector-helpers"
+import { isEmpty, mapToValues, selectorValid } from "./selector-helpers"
 
 describe("Selector Helper Functions", () => {
   describe("isEmpty Function", () => {
@@ -35,6 +35,27 @@ describe("Selector Helper Functions", () => {
       ]
 
       expect(mapToValues(selectors)).toStrictEqual(["arr"])
+    })
+  })
+
+  describe("selectorValid Function", () => {
+    it("accepts a bound required selector", () => {
+      expect(selectorValid({ isRequired: true, value: "airtime" })).toBe(true)
+    })
+
+    it("rejects an unbound required selector", () => {
+      expect(selectorValid({ isRequired: true })).toBe(false)
+    })
+
+    it("accepts an unbound optional selector", () => {
+      expect(selectorValid({ isRequired: false })).toBe(true)
+      expect(selectorValid({ name: "color" })).toBe(true)
+    })
+
+    it("rejects any selector flagged isError", () => {
+      expect(
+        selectorValid({ isRequired: false, value: "a", isError: true })
+      ).toBe(false)
     })
   })
 })

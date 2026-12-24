@@ -21,9 +21,10 @@ export function dimensionRequiredCheck(chartType) {
 const checkMultiSource = (chartType) => (dimensions) =>
   dimensions.map((dimension, index) => {
     const indexInSource = getSelectorIndexInSource(dimensions, index)
-    const isRequired =
+    const isRequired = Boolean(
       indexInSource + 1 <= CHARTS[chartType].minDimensions &&
-      (!dimension.value || dimension.loading)
+        (!dimension.value || dimension.loading)
+    )
 
     return {
       ...dimension,
